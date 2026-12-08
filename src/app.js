@@ -9,6 +9,8 @@ secret();
 const app = express();
 app.use(helmet(), express.json({ limit: '10kb' }), cookies());
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+const docs = require('swagger-ui-express');
+app.use('/api-docs', docs.serve, docs.setup(require('./config/openapi.json')));
 app.use('/auth', require('./routes/auth'));
 app.use('/api/posts', authenticate, require('./routes/posts'));
 app.use('/api/users', authenticate, require('./routes/users'));
@@ -20,3 +22,4 @@ app.patch('/admin/users/:id/role', authenticate, roles('ADMIN'), idParam, async 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(require('./middleware/errorHandler'));
 module.exports = app;
+
