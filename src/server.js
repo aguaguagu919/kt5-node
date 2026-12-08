@@ -1,2 +1,3 @@
-const app = require('./app');
-app.listen(process.env.PORT || 3000);
+const server = require('node:http').createServer(require('./app'));
+require('./chat')(server);
+server.listen(process.env.PORT || 3000);

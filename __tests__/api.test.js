@@ -61,3 +61,27 @@ test('JWT содержит идентификатор, аудиторию и с�
   expect(claims.exp - claims.iat).toBe(900);
 });
 
+
+test('чат проверяет JWT и доставляет сообщения комнаты', async () => {
+  const server = require('node:http').createServer(app);
+  const io = require('../src/chat')(server);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = 'http://127.0.0.1:' + server.address().port;
+  const connect = token => require('socket.io-client').io(url, { auth: { token }, reconnection: false, transports: ['websocket'] });
+  const bad = connect('invalid');
+  const client = connect(token);
+  const once = (socket, event) => new Promise(resolve => socket.once(event, resolve));
+  try {
+    const [error, list] = await Promise.all([once(bad, 'connect_error'), once(client, 'users:online')]);
+    expect(error.message).toBe('Authentication required');
+    expect(list).toContainEqual({ id: author.id, name: author.name });
+    client.emit('room:join', 'general');
+    const delivery = once(client, 'room:message');
+    client.emit('room:message', { room: 'general', text: 'Привет' });
+    expect(await delivery).toMatchObject({ room: 'general', text: 'Привет' });
+  } finally {
+    client.disconnect();
+    bad.disconnect();
+    await new Promise(resolve => io.close(resolve));
+  }
+});
